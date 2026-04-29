@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aura OS - Gateway</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root { --neon-color: #00f2ff; --bg-color: #0a0a0a; }
+        body { background-color: var(--bg-color); color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; }
+        .container { text-align: center; width: 85%; max-width: 400px; padding: 20px; border: 1px solid rgba(0, 242, 255, 0.2); border-radius: 20px; background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(10px); box-shadow: 0 0 20px rgba(0, 242, 255, 0.1); }
+        h1 { color: var(--neon-color); text-shadow: 0 0 10px var(--neon-color); margin-bottom: 30px; }
+        .pin-input { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+        .pin-dot { width: 15px; height: 15px; border: 2px solid var(--neon-color); border-radius: 50%; }
+        .pin-dot.active { background-color: var(--neon-color); box-shadow: 0 0 10px var(--neon-color); }
+        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .key { padding: 15px; background: rgba(255,255,255,0.05); border-radius: 10px; cursor: pointer; font-size: 20px; transition: 0.2s; border: 1px solid transparent; }
+        .key:active { background: var(--neon-color); color: black; box-shadow: 0 0 15px var(--neon-color); }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="app">
+        <h1 id="status-title">إنشاء رمز الدخول</h1>
+        <p id="instruction">اختر 4 أرقام لـ Aura OS</p>
+        <div class="pin-input" id="pin-display">
+            <div class="pin-dot"></div><div class="pin-dot"></div>
+            <div class="pin-dot"></div><div class="pin-dot"></div>
+        </div>
+        <div class="keypad" id="keypad">
+            </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.setHeaderColor('#0a0a0a');
+
+        let currentPin = "";
+        const savedPin = localStorage.getItem('aura_pin');
+        const title = document.getElementById('status-title');
+        const instruction = document.getElementById('instruction');
+
+        if (savedPin) {
+            title.innerText = "تأكيد الهوية";
+            instruction.innerText = "أدخل رمز الدخول الخاص بك";
+        }
+
+        function createKeypad() {
+            const keypad = document.getElementById('keypad');
+            for (let i = 1; i <= 9; i++) {
+                let btn = document.createElement('div');
+                btn.className = 'key';
+                btn.innerText = i;
+                btn.onclick = () => pressKey(i);
+                keypad.appendChild(btn);
+            }
+            // إضافة زر الصفر والحذف
+            let del = document.createElement('div');
+            del.className = 'key'; del.innerText = "✕";
+            del.onclick = () => { currentPin = ""; updateDots(); };
+            keypad.appendChild(del);
+
+            let zero = document.createElement('div');
+            zero.className = 'key'; zero.innerText = "0";
+            zero.onclick = () => pressKey(0);
+            keypad.appendChild(zero);
+        }
+
+        function pressKey(num) {
+            if (currentPin.length < 4) {
+                currentPin += num;
+                updateDots();
+                if (currentPin.length === 4) {
+                    validatePin();
+                }
+            }
+        }
+
+        function updateDots() {
+            const dots = document.querySelectorAll('.pin-dot');
+            dots.forEach((dot, index) => {
+                dot.classList.toggle('active', index < currentPin.length);
+            });
+        }
+
+        function validatePin() {
+            if (!savedPin) {
+                localStorage.setItem('aura_pin', currentPin);
+                tg.showScanQrPopup({ text: "تم حفظ الرمز بنجاح!" });
+                location.reload(); 
+            } else {
+                if (currentPin === savedPin) {
+                    tg.HapticFeedback.notificationOccurred('success');
+                    // الانتقال للواجهة النيونية (المرحلة القادمة)
+                    alert("مرحباً بك في Aura OS!");
+                } else {
+                    tg.HapticFeedback.notificationOccurred('error');
+                    alert("الرمز خاطئ!");
+                    currentPin = "";
+                    updateDots();
+                }
+            }
+        }
+
+        createKeypad();
+    </script>
+</body>
+</html>
